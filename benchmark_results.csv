@@ -1,7 +1,8 @@
-metric,value,unit,mode
-raw_records,558837,count,public_data_preprocessing
-processed_records,558799,count,public_data_preprocessing
-input_features,16,count,public_data_preprocessing
-invalid_date_or_price_rows,38,count,public_data_preprocessing
-model_benchmark,,BLOCKED_RESOURCE_EXIT_BEFORE_ARTIFACT,public_data
-tests_passed,2,count,verification
+model,feature_set,train_records,mae,rmse,r2,mae_reduction_pct_vs_median
+median_baseline,all,50000,7992.751641861797,11794.216698467631,-0.2819956196543514,0.0
+ridge,with_history,50000,3098.379905030204,5610.111074866879,0.7099377206883379,61.23512847812595
+random_forest,with_history,50000,3344.834175072158,5436.072657504585,0.727655354578831,58.151656338804656
+xgboost,with_history,50000,3397.94490188446,5629.63963181006,0.7079148171842253,57.48717019946141
+ridge,without_history,50000,3093.1938978479634,5627.087298769857,0.7081796048852124,61.30001235560162
+random_forest,without_history,50000,3332.8322065549787,5437.159632074631,0.7275464298755936,58.3018169975485
+xgboost,without_history,50000,3394.2008366460786,5619.459983159025,0.7089701729488398,57.53401345702957
