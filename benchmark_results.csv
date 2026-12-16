@@ -1,8 +1,7 @@
 metric,value,unit,mode
-fixture_rows,60,count,fixture
-test_mae,2930.389416999533,USD,fixture
-test_rmse,3699.8171227861867,USD,fixture
-test_r2,-0.09808553842524792,score,fixture
-tests_passed,2,count,fixture
-public_records,,count,blocked
-xgboost_comparison,,blocked,public_data
+raw_records,558837,count,public_data_preprocessing
+processed_records,558799,count,public_data_preprocessing
+input_features,16,count,public_data_preprocessing
+invalid_date_or_price_rows,38,count,public_data_preprocessing
+model_benchmark,,BLOCKED_RESOURCE_EXIT_BEFORE_ARTIFACT,public_data
+tests_passed,2,count,verification

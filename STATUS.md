@@ -1,3 +1,3 @@
 # Status
 
-Fixture cleaning, derived features, historical activity proxy, Ridge pipeline, chronological evaluation metrics, and fixture CLI implemented. Kaggle source data is not included; public benchmark remains blocked pending lawful local acquisition.
+Public vehicle auction source acquired from the lawful public GitHub archive `Mohammadshadab1/car-sales-data-cleaning-550k` (raw `car_prices.csv`, 558,837 records). Existing cleaning executed: 558,799 retained and 38 invalid date/price rows excluded; 16 input columns verified. History-feature implementation was replaced with a grouped timestamp-window algorithm and unit tests pass 2/2. Full four-model training exited before writing artifacts on this ordinary laptop under the current high-cardinality pipeline; no public model metrics are claimed. The public model gate remains BLOCKED until a resource-bounded run completes.

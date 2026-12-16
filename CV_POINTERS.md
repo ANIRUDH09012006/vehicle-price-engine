@@ -1,11 +1,10 @@
 # Vehicle Pricing Prediction Engine — CV pointers
 
-**Title:** Vehicle Pricing Prediction Engine with Historical Activity Features
+**Title:** Vehicle Pricing Prediction Engine — Python, pandas, NumPy, scikit-learn, XGBoost, pytest
 
 **Description:** Built a chronological vehicle-price modeling foundation with leakage-aware historical activity features and sparse categorical preprocessing.
 
-- Evaluated a Ridge pricing pipeline on a 60-row deterministic fixture using time-ordered train/test partitions and MAE/RMSE/R² metrics.
-- Derived age, mileage-per-year, log mileage and 30-day prior transaction activity features without using same-day or future records.
-- Verified cleaning, historical feature boundaries, chronological data handling and evaluation metrics with 2 passing tests.
-
-**Stack:** Python 3.11, pandas, NumPy, scikit-learn Ridge, XGBoost dependency, pytest.
+- Processed 558,837 public vehicle-auction rows through the cleaning gate, retaining 558,799 records and excluding 38 invalid date/price rows.
+- Implemented bounded 30-day historical activity features across the real dataset without same-day or future-record leakage.
+- Verified preprocessing, historical-feature boundaries and chronological evaluation utilities with 2 passing tests.
+- Recorded the full public four-model benchmark as resource-blocked after execution exited before artifacts; no unverified model accuracy is claimed.
