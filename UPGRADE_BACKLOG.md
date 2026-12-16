@@ -1,7 +1,5 @@
-# Upgrade backlog
+# Remaining upgrades
 
-- Lawful Kaggle Vehicle Sales Data acquisition and checksum/schema audit.
-- Full chronological validation, median baseline, Ridge and XGBoost comparison with historical activity ablation.
-- Prediction validation, Plotly charts and Streamlit interface.
-
-Dependencies: pandas/NumPy/scikit-learn/XGBoost are installed; public dataset and full benchmark remain pending.
+- SHAP explanations, MLflow tracking, served FastAPI model, dashboard and Docker are not implemented or verified.
+- Compare native CatBoost category treatment and one-hot Ridge on a separate locked evaluation.
+- Measure streaming request latency and run on a Windows laptop; current process RSS uses Linux resource counters.

@@ -3,3 +3,22 @@
 The public raw archive was acquired locally from [Mohammadshadab1/car-sales-data-cleaning-550k](https://github.com/Mohammadshadab1/car-sales-data-cleaning-550k). The file contains 558,837 rows and 16 input columns. The existing cleaning pipeline executed on all rows: 558,799 records were retained and 38 were excluded for invalid date or non-positive price. The optimized historical activity implementation passed the existing tests; the full suite is 2/2.
 
 The resource-bounded public benchmark completed without restarting the expensive full-data fit. All 558,799 cleaned records were retained for chronological partitioning; 50,000 earliest training records were used for fitting, with 53,256 validation records and a separate 101,257-record test period. Models ran sequentially with one thread and limited complexity. Median baseline MAE was $7,992.75. Ridge, Random Forest and XGBoost with historical activity achieved test MAE/RMSE/R² of $3,098.38/$5,610.11/0.7099, $3,344.83/$5,436.07/0.7277 and $3,397.94/$5,629.64/0.7079. Corresponding MAE reductions versus median were 61.24%, 58.15% and 57.49%. Without historical activity, results were Ridge $3,093.19/$5,627.09/0.7082, Random Forest $3,332.83/$5,437.16/0.7275 and XGBoost $3,394.20/$5,619.46/0.7090; each result was saved immediately after evaluation.
+
+## Full-training follow-up (Linux CPU)
+
+Median, bounded ordinal Ridge, LightGBM and CatBoost evaluated with a strictly chronological 404,286/53,256/101,257 date split. Validation is reserved separately; LightGBM leaves selected via two expanding pre-test folds inside training only. Final predictions use a fixed historical feature scheme and batch scoring of the held-out test. Histories update using strictly prior dates; they measure auction activity, not causal market demand. Bounded categorical codes are fitted on training only; LightGBM receives categorical indices, while CatBoost and Ridge treat codes as numeric. Input excludes VIN, seller and market reference valuation.
+
+- Trained full-partition price models on 404,286 chronological auction records using bounded train-only categorical encoding.
+- Reduced held-out MAE by 75.88% against a training-median baseline, reaching $1,770.58 across 101,257 auction records using lightgbm with history.
+- Tested four prior-sale activity features through paired ablations across three full-data model families on a fixed chronological test period.
+- Benchmarked the complete workflow on one CPU thread in 72.99 s at 918.06 MiB peak process RSS.
+
+See [metrics and source SHA-256](metrics_full_training.json) and [model benchmark table](benchmark_full_training.csv). Model timings exclude ETL; end-to-end includes two-fold tuning and all ablations, excluding any network download. Batch prediction timing is not API latency. Holdout MAE comparison is descriptive, not a configuration selection step. 4/4 regression tests passed. Prior smaller training benchmark remains in metrics.json. Runtime may vary by CPU.
+
+```bash
+python -m pip install -r requirements-full-benchmark.txt
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m src.full_benchmark --source data/raw/car_prices.csv --out /tmp/full-training.json
+python -m pytest -q
+```
+
+Matched LightGBM ablation: prior activity lowered MAE from $1,792.10 to $1,770.58 (1.20%), while RMSE increased from $3,295.10 to $3,298.80. CatBoost MAE worsened with activity, so the effect is model- and metric-dependent. Possible repeat listings across time were not grouped by VIN; this is chronological generalization, not an unseen-VIN guarantee.

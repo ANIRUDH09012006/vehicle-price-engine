@@ -156,3 +156,21 @@ Use argparse run orchestrator with --max-train-rows, --threads. Report missing r
 
 "Used-car auction pricing depends on vehicle characteristics and market activity. I investigated how much predictive power a strictly historical sales-share proxy contributes beyond conventional regression features." CV only after run: "Analyzed [N] auction records and trained a CPU-based XGBoost valuation model achieving held-out MAE $[M] and R² [R]." "Reduced MAE by [P]% vs identical attribute-only XGBoost by adding leakage-safe 30-day market activity features." If no improvement report ablation honestly; do not claim 15% or 87% unless exact corresponding metric measured. Original 1.5M data points could be cells, not vehicle records. Interview study: data leakage, chronology and repeat VIN, one-hot encoding, ridge, gradient boosting and regularization, MAE/RMSE/R², sales volume vs demand, MMR leakage, drift, error slices, feature ablation. No pricing/investment guarantee.
 
+
+## Verified full-partition follow-up
+
+
+Median, bounded ordinal Ridge, LightGBM and CatBoost evaluated with a strictly chronological 404,286/53,256/101,257 date split. Validation is reserved separately; LightGBM leaves selected via two expanding pre-test folds inside training only. Final predictions use a fixed historical feature scheme and batch scoring of the held-out test. Histories update using strictly prior dates; they measure auction activity, not causal market demand. Bounded categorical codes are fitted on training only; LightGBM receives categorical indices, while CatBoost and Ridge treat codes as numeric. Input excludes VIN, seller and market reference valuation.
+
+- Trained full-partition price models on 404,286 chronological auction records using bounded train-only categorical encoding.
+- Reduced held-out MAE by 75.88% against a training-median baseline, reaching $1,770.58 across 101,257 auction records using lightgbm with history.
+- Tested four prior-sale activity features through paired ablations across three full-data model families on a fixed chronological test period.
+- Benchmarked the complete workflow on one CPU thread in 72.99 s at 918.06 MiB peak process RSS.
+
+See [metrics and source SHA-256](metrics_full_training.json) and [model benchmark table](benchmark_full_training.csv). Model timings exclude ETL; end-to-end includes two-fold tuning and all ablations, excluding any network download. Batch prediction timing is not API latency. Holdout MAE comparison is descriptive, not a configuration selection step. 4/4 regression tests passed. Prior smaller training benchmark remains in metrics.json. Runtime may vary by CPU.
+
+```bash
+python -m pip install -r requirements-full-benchmark.txt
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m src.full_benchmark --source data/raw/car_prices.csv --out /tmp/full-training.json
+python -m pytest -q
+```
