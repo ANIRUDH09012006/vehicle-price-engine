@@ -33,7 +33,7 @@ jobs:
           trap 'docker logs portfolio-pricing-smoke; docker stop portfolio-pricing-smoke' EXIT
           body='{"saledate":"2025-02-15","year":2020,"odometer":24000,"condition":35,"make":"Ford","model":"Focus","state":"CA"}'
           for pass in 1 2; do
-            curl --fail --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:8035/health
+            curl --fail --silent --show-error --connect-timeout 2 --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:8035/health
             curl --fail -H 'Content-Type: application/json' -d "$body" http://127.0.0.1:8035/predict > "$fixture/predict-$pass.json"
             curl --fail -H 'Content-Type: application/json' -d "$body" http://127.0.0.1:8035/explain > "$fixture/explain-$pass.json"
             python3 - "$fixture" "$pass" <<'PY'
