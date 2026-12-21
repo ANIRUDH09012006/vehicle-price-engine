@@ -1,0 +1,54 @@
+name: Pricing container smoke test
+on:
+  push:
+    branches: [cv-reproduction]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - requirements-runtime.txt
+      - src/**
+      - scripts/make_container_fixture.py
+      - .github/workflows/container-smoke.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build and verify the serving image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -t vehicle-smoke .
+          fixture="$(mktemp -d)"
+          docker run --rm --user "$(id -u):$(id -g)" -e PYTHONPATH=/app \
+            -v "$PWD/scripts/make_container_fixture.py:/make_fixture.py:ro" -v "$fixture:/fixture" \
+            --entrypoint python vehicle-smoke /make_fixture.py /fixture/pricing.joblib
+          chmod a+r "$fixture/pricing.joblib"
+          docker run -d --name portfolio-pricing-smoke -p 127.0.0.1:8035:8000 \
+            -v "$fixture/pricing.joblib:/artifacts/pricing.joblib:ro" vehicle-smoke
+          trap 'docker logs portfolio-pricing-smoke; docker stop portfolio-pricing-smoke' EXIT
+          body='{"saledate":"2025-02-15","year":2020,"odometer":24000,"condition":35,"make":"Ford","model":"Focus","state":"CA"}'
+          for pass in 1 2; do
+            curl --fail --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:8035/health
+            curl --fail -H 'Content-Type: application/json' -d "$body" http://127.0.0.1:8035/predict > "$fixture/predict-$pass.json"
+            curl --fail -H 'Content-Type: application/json' -d "$body" http://127.0.0.1:8035/explain > "$fixture/explain-$pass.json"
+            python3 - "$fixture" "$pass" <<'PY'
+          import json
+          import math
+          from pathlib import Path
+          import sys
+          directory, attempt = Path(sys.argv[1]), sys.argv[2]
+          prediction = json.loads((directory/f'predict-{attempt}.json').read_text())
+          explanation = json.loads((directory/f'explain-{attempt}.json').read_text())
+          assert prediction['source_sha256'] == 'synthetic-fixture'
+          assert round(explanation['estimate'], 2) == prediction['estimate']
+          assert math.isclose(explanation['baseline'] + math.fsum(explanation['contributions'].values()),
+                              explanation['estimate'], abs_tol=1e-5)
+          PY
+            if [[ "$pass" = 1 ]]; then docker restart portfolio-pricing-smoke; fi
+          done
+          cmp "$fixture/predict-1.json" "$fixture/predict-2.json"
