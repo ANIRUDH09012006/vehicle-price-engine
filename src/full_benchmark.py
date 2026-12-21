@@ -15,7 +15,7 @@ from .clean import clean
 from .features import add_features, make_history_features
 from .split import chronological_split
 
-from .pricing_bundle import BASE, CATS, HISTORY, History, PricingBundle, encode_features
+from .pricing_bundle import BASE, CATS, HISTORY, History, PricingBundle, encode_features, error_slices
 
 def score(y, p):
     return dict(mae=float(mean_absolute_error(y,p)), rmse=float(mean_squared_error(y,p)**.5),
@@ -85,6 +85,8 @@ def run(source, dest, bundle=None):
             k=label+'_'+tag; meta['results'][k]=score(y,p)
             meta['results'][k].update(train_s=training,batch_prediction_s=prediction,
               mae_reduction_vs_median_pct=100*(1-meta['results'][k]['mae']/meta['results']['median']['mae']))
+            if k == 'lightgbm_with_history':
+                meta['holdout_error_slices'] = error_slices(te, y, p)
             if bundle is not None and k == 'lightgbm_with_history':
                 history = History.from_sales(x)
                 PricingBundle(encoder, model, history, sha, tr.sale_day.max().date()).save(bundle)

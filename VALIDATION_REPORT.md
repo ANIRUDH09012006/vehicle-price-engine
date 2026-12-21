@@ -57,3 +57,9 @@ TreeSHAP additivity through HTTP, restarted the container, and verified
 the same estimate afterward. See the
 [passing GitHub Actions run](https://github.com/ANIRUDH09012006/vehicle-price-engine/actions/runs/50868570690).
 The real trained model was separately verified on the host as described above.
+
+The Streamlit dashboard was checked against the real local pricing API.
+The documented sample returned $14,580.15 and displayed the same model's
+TreeSHAP explanation. A replay of the saved full-training bundle matched
+the benchmark MAE and produced age, mileage and state slices. Each slice
+view accounted for all 101,257 held-out auctions and exposes group sizes.

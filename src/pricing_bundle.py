@@ -76,3 +76,22 @@ class PricingBundle:
             temporary = Path(directory) / 'pricing.joblib'
             joblib.dump(self, temporary, compress=3)
             temporary.replace(path)
+
+
+def error_slices(frame, truth, predictions):
+    """Aggregate holdout errors without exporting row-level estimates."""
+    cuts = {
+        'age_years': pd.cut(frame.age, [-1, 3, 7, 12, np.inf], labels=['0–3', '4–7', '8–12', '13+']),
+        'odometer': pd.cut(np.expm1(frame.log1p_odometer).round(6), [-1, 25000, 75000, 150000, np.inf],
+                           labels=['≤25k', '25k–75k', '75k–150k', '>150k']),
+        'state': frame.state,
+    }
+    errors = np.abs(np.asarray(truth) - np.asarray(predictions))
+    result = {}
+    for name, values in cuts.items():
+        groups = pd.DataFrame({'group': values.astype('object').fillna('Missing').to_numpy(), 'error': errors})
+        result[name] = [
+            {'group': str(group), 'n': int(len(rows)), 'mae': float(rows.error.mean())}
+            for group, rows in groups.groupby('group', sort=True)
+        ]
+    return result

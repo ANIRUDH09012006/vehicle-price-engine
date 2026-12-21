@@ -217,3 +217,17 @@ docker run --rm -p 127.0.0.1:8035:8000 -v "$PWD/outputs/pricing.joblib:/artifact
 
 The image runs as UID 10001. Set an appropriate read permission on a local
 copy of the bundle before mounting it.
+
+### Vehicle estimate dashboard
+
+Run the local API at http://127.0.0.1:8035, then start the dashboard.
+
+```bash
+python -m pip install -r requirements-dashboard.txt
+VEHICLE_METRICS=outputs/replay.json python -m streamlit run app.py --server.address 127.0.0.1
+```
+
+Enter an auction date that has 30 days of prior data in the mounted bundle.
+The dashboard calls the same prediction and TreeSHAP endpoints and displays
+aggregate holdout MAE by age, odometer and state. Previous benchmark JSON
+files still show the overall comparison. Regenerate them for slices.
