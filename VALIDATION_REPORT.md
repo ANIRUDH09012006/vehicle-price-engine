@@ -63,3 +63,10 @@ The documented sample returned $14,580.15 and displayed the same model's
 TreeSHAP explanation. A replay of the saved full-training bundle matched
 the benchmark MAE and produced age, mileage and state slices. Each slice
 view accounted for all 101,257 held-out auctions and exposes group sizes.
+
+The full benchmark's optional peak-memory reading now uses a platform
+adapter. Two focused tests passed on Linux, including a simulated missing
+`resource` module. On a platform without that Unix module, the benchmark
+records `null` for peak RSS and continues. This portability change has not
+been executed on Windows, and no Windows resource or laptop timing claim is
+made from the Linux check.

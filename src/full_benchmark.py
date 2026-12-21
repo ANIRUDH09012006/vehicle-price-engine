@@ -1,5 +1,5 @@
 """CPU bounded full chronological auction benchmark."""
-import argparse, gc, hashlib, json, platform, resource, time
+import argparse, gc, hashlib, json, platform, time
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -14,6 +14,7 @@ from catboost import CatBoostRegressor
 from .clean import clean
 from .features import add_features, make_history_features
 from .split import chronological_split
+from .resource_usage import peak_rss_mib
 
 from .pricing_bundle import BASE, CATS, HISTORY, History, PricingBundle, encode_features, error_slices
 
@@ -69,7 +70,7 @@ def run(source, dest, bundle=None):
     meta['results']['median']=score(y,np.full(len(y),tr.sellingprice.median()))
     def save():
         meta['elapsed_s']=time.perf_counter()-start
-        meta['peak_rss_mib']=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024
+        meta['peak_rss_mib']=peak_rss_mib()
         dest.write_text(json.dumps(meta,indent=2)+'\n')
     save()
     for tag,cols in [('with_history',BASE+HISTORY),('without_history',BASE)]:
