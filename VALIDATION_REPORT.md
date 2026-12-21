@@ -22,3 +22,19 @@ python -m pytest -q
 ```
 
 Matched LightGBM ablation: prior activity lowered MAE from $1,792.10 to $1,770.58 (1.20%), while RMSE increased from $3,295.10 to $3,298.80. CatBoost MAE worsened with activity, so the effect is model- and metric-dependent. Possible repeat listings across time were not grouped by VIN; this is chronological generalization, not an unseen-VIN guarantee.
+
+## Cloud replay
+
+The official Kaggle archive reproduced 558,837 raw rows and chronological
+partitions of 404,286 training, 53,256 validation and 101,257 test records.
+The source SHA-256 matched the prior full benchmark. LightGBM with prior
+activity again achieved $1,770.58 MAE versus $7,340.94 for the train median,
+a 75.88% reduction. Its test R² was 0.89971.
+
+The saved encoder and model gave a $14,580.15 estimate for the documented
+sample request. Five tests passed, including exact parity between online
+and offline feature vectors with strictly prior observed auctions. The
+real trained model's TreeSHAP explanation reconstructed its prediction.
+Local MLflow recorded and reloaded the metrics and model digest. The
+Dockerfile is included. The first image build ran out of disk before
+dependency installation, so container runtime remains unverified.

@@ -174,3 +174,46 @@ python -m pip install -r requirements-full-benchmark.txt
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m src.full_benchmark --source data/raw/car_prices.csv --out /tmp/full-training.json
 python -m pytest -q
 ```
+
+### Served full-training model
+
+Create a trusted local artifact using the same LightGBM and categorical
+encoder as the full benchmark. The artifact also contains aggregate observed
+auction counts for exact prior-30-day features. Keep training inputs and
+artifacts local. A joblib file can execute code during loading, so use
+artifacts generated in this checkout.
+
+```bash
+python -m pip install -r requirements-full-benchmark.txt -r requirements-serving.txt
+mkdir -p outputs
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m src.full_benchmark --source data/raw/car_prices.csv --out outputs/replay.json --bundle outputs/pricing.joblib
+VEHICLE_BUNDLE=outputs/pricing.joblib python -m uvicorn src.api:create_app --factory --host 127.0.0.1 --port 8035
+```
+
+POST the same JSON to `/predict` and `/explain`.
+
+```json
+{"saledate":"2015-06-01","year":2012,"odometer":45000,"condition":35,"make":"Ford","model":"Focus","state":"ca"}
+```
+
+An estimate requires coverage of all thirty preceding date buckets in the
+loaded snapshot. Requests never add observations. For June 1, historical
+counts include May 2 through May 31. TreeSHAP contributions use USD and
+add to the unrounded prediction with the baseline. To log the replay,
+save that JSON as `outputs/example.json` and run
+
+```bash
+python -m pip install mlflow-skinny==2.22.0
+python -m src.track_replay --bundle outputs/pricing.joblib --metrics outputs/replay.json --example outputs/example.json --tracking outputs/mlruns
+```
+
+The image installs only serving dependencies. Mount a readable local bundle
+at `/artifacts/pricing.joblib` and publish the port on loopback.
+
+```bash
+docker build -t vehicle-price-cv .
+docker run --rm -p 127.0.0.1:8035:8000 -v "$PWD/outputs/pricing.joblib:/artifacts/pricing.joblib:ro" vehicle-price-cv
+```
+
+The image runs as UID 10001. Set an appropriate read permission on a local
+copy of the bundle before mounting it.

@@ -15,27 +15,28 @@ from .clean import clean
 from .features import add_features, make_history_features
 from .split import chronological_split
 
-CATS = ['make', 'model', 'trim', 'body', 'transmission', 'state']
-BASE = ['age', 'log1p_odometer', 'mileage_per_year', 'condition', 'sale_month', 'sale_year']
-HISTORY = ['log_group_volume', 'log_state_volume', 'activity_share', 'history_available']
+from .pricing_bundle import BASE, CATS, HISTORY, History, PricingBundle, encode_features
 
 def score(y, p):
     return dict(mae=float(mean_absolute_error(y,p)), rmse=float(mean_squared_error(y,p)**.5),
                 r2=float(r2_score(y,p)), mape_pct=float(100*mean_absolute_percentage_error(y,p)))
 
+def fit_encoder(train):
+    return OrdinalEncoder(handle_unknown='use_encoded_value', unknown_value=-1,
+                          min_frequency=10, max_categories=128, dtype=np.float32).fit(train[CATS])
+
+
 def encode(train, other, cols):
-    enc = OrdinalEncoder(handle_unknown='use_encoded_value', unknown_value=-1,
-                         min_frequency=10, max_categories=128, dtype=np.float32)
-    a = enc.fit_transform(train[CATS]); b = [enc.transform(x[CATS]) for x in other]
-    def join(frame, cat):
-        return np.column_stack([frame[cols].to_numpy(dtype=np.float32), cat])
-    return join(train,a), [join(frame, cat) for frame,cat in zip(other,b)]
+    encoder = fit_encoder(train)
+    return encode_features(train, encoder, cols), [
+        encode_features(frame, encoder, cols) for frame in other
+    ]
 
 def light(leaves):
     return LGBMRegressor(n_estimators=120, learning_rate=.12, num_leaves=leaves, max_bin=63,
                          random_state=42,n_jobs=1,verbosity=-1,force_col_wise=True)
 
-def run(source, dest):
+def run(source, dest, bundle=None):
     start=time.perf_counter()
     with source.open('rb') as f: sha=hashlib.file_digest(f,'sha256').hexdigest()
     raw=pd.read_csv(source,usecols=lambda c: c not in {'vin','seller','mmr'})
@@ -72,7 +73,8 @@ def run(source, dest):
         dest.write_text(json.dumps(meta,indent=2)+'\n')
     save()
     for tag,cols in [('with_history',BASE+HISTORY),('without_history',BASE)]:
-        a,[b]=encode(tr,[te],cols)
+        encoder = fit_encoder(tr)
+        a, b = (encode_features(frame, encoder, cols) for frame in (tr, te))
         cats=list(range(len(cols),a.shape[1]))
         for label,model in [('lightgbm',light(int(best))),('catboost',CatBoostRegressor(iterations=100,depth=6,learning_rate=.22,thread_count=1,random_seed=42,verbose=False,allow_writing_files=False)),('ridge_bounded_codes',make_pipeline(SimpleImputer(strategy='median'),StandardScaler(),Ridge(alpha=20)))]:
             started=time.perf_counter()
@@ -83,9 +85,13 @@ def run(source, dest):
             k=label+'_'+tag; meta['results'][k]=score(y,p)
             meta['results'][k].update(train_s=training,batch_prediction_s=prediction,
               mae_reduction_vs_median_pct=100*(1-meta['results'][k]['mae']/meta['results']['median']['mae']))
+            if bundle is not None and k == 'lightgbm_with_history':
+                history = History.from_sales(x)
+                PricingBundle(encoder, model, history, sha, tr.sale_day.max().date()).save(bundle)
             save(); del model;gc.collect()
     return meta
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(); p.add_argument('--source',type=Path,required=True); p.add_argument('--out',type=Path,required=True)
-    a=p.parse_args(); print(json.dumps(run(a.source,a.out),indent=2))
+    p.add_argument('--bundle', type=Path, help='Optional trusted local model bundle path')
+    a=p.parse_args(); print(json.dumps(run(a.source,a.out,a.bundle),indent=2))
