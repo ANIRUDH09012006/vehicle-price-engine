@@ -38,3 +38,15 @@ real trained model's TreeSHAP explanation reconstructed its prediction.
 Local MLflow recorded and reloaded the metrics and model digest. The
 Dockerfile is included. The first image build ran out of disk before
 dependency installation, so container runtime remains unverified.
+
+The 50,000-training-row main-branch Random Forest benchmark was replayed
+independently and reproduced 0.7276553546 R² on 101,257 test rows. The
+full-training LightGBM and the bounded Random Forest are distinct experiments.
+
+The container image was built successfully after reducing duplicate
+filesystem layers and supplying the cloud proxy CA as a BuildKit secret.
+The image ID was `sha256:ae6b3b11f550435989ceb6e1370f2125e1f83b2d4f8ff21d15f8f9216e558dbd`.
+The rootless VFS Docker daemon ran out of space while copying the image
+into a writable container. The HTTP prediction and TreeSHAP replay above
+were verified in the host Python environment. Container start and restart
+remain pending on a runner with sufficient Docker storage.
