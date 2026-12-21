@@ -50,3 +50,10 @@ The rootless VFS Docker daemon ran out of space while copying the image
 into a writable container. The HTTP prediction and TreeSHAP replay above
 were verified in the host Python environment. Container start and restart
 remain pending on a runner with sufficient Docker storage.
+
+The CI workflow completed successfully on GitHub Actions using a synthetic
+auction fixture. It built the Docker image, served an estimate and checked
+TreeSHAP additivity through HTTP, restarted the container, and verified
+the same estimate afterward. See the
+[passing GitHub Actions run](https://github.com/ANIRUDH09012006/vehicle-price-engine/actions/runs/50868570690).
+The real trained model was separately verified on the host as described above.
