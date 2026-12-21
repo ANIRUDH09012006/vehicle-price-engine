@@ -70,3 +70,15 @@ adapter. Two focused tests passed on Linux, including a simulated missing
 records `null` for peak RSS and continues. This portability change has not
 been executed on Windows, and no Windows resource or laptop timing claim is
 made from the Linux check.
+
+The read-only VIN overlap audit used the same source digest as the full
+benchmark (`32ba3ce51664e6a12c0c927ed193b41e3c4743fdf18bc0317389892aed27f556`)
+and reproduced its 404,286/53,256/101,257 chronological split. Among
+101,257 test auctions, 632 had a VIN seen in training, 453 had one seen in
+validation, and three were seen in both. The union is 1,082 test auctions
+(about 1.07%). VIN is explicitly excluded from model inputs. This audit
+documents repeat vehicles across periods; it does not alter the original
+holdout score or establish that their other features were independent.
+Run `python -m src.vin_audit --source data/raw/car_prices.csv --out outputs/vin-overlap.json`
+to regenerate counts without exporting individual VINs. The fixture audit
+test passed.
