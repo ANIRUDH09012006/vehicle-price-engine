@@ -5,3 +5,5 @@ Public vehicle auction source acquired and processed: 558,837 raw records, 558,7
 Full-training follow-up verified for bounded Ridge, LightGBM and CatBoost using all 404,286 training rows. See metrics_full_training.json. Earlier subset benchmark retained.
 
 Fresh Windows verification (Python 3.12.10): `.venv/Scripts/python.exe -m pytest -q` -> 7 passed, 1 skipped. This verifies the existing regression suite on Windows; no new model comparison is claimed from this run.
+
+Backlog audit: the native CatBoost and bounded Ridge comparison is already implemented and recorded in `metrics_full_training.json` on the locked chronological split; no duplicate implementation was added.
