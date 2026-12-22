@@ -1,5 +1,6 @@
 """Serve predictions from an operator-provisioned local pricing bundle."""
 from datetime import date
+from hashlib import sha256
 import math
 import os
 from pathlib import Path
@@ -32,12 +33,15 @@ def create_app(bundle_path: Path | None = None) -> FastAPI:
     if bundle is not None and not isinstance(bundle, PricingBundle):
         raise ValueError('Expected a pricing bundle from the full benchmark')
     app = FastAPI(title='Vehicle Pricing')
+    model_id = None if bundle is None else 'lightgbm-with-history-' + sha256(
+        (bundle.source_sha256 + bundle.train_end.isoformat() + bundle.model.__class__.__name__).encode()
+    ).hexdigest()[:16]
 
     @app.get('/health')
     def health():
         if bundle is None:
             raise HTTPException(503, 'Pricing bundle unavailable')
-        return {'ready': True, 'history_through': bundle.history.last_day}
+        return {'ready': True, 'history_through': bundle.history.last_day, 'model_id': model_id}
 
     def prepare(request):
         if bundle is None:
@@ -58,6 +62,7 @@ def create_app(bundle_path: Path | None = None) -> FastAPI:
         if not math.isfinite(estimate):
             raise HTTPException(500, 'Model returned an invalid estimate')
         return {
+            'model_id': model_id,
             'estimate': round(estimate, 2),
             'currency': 'USD',
             'training_through': bundle.train_end,
@@ -76,6 +81,6 @@ def create_app(bundle_path: Path | None = None) -> FastAPI:
             baseline + math.fsum(parts.values()), estimate, abs_tol=1e-5
         ):
             raise HTTPException(500, 'TreeSHAP contributions did not match prediction')
-        return {'estimate': estimate, 'baseline': baseline, 'contributions': parts, 'currency': 'USD'}
+        return {'model_id': model_id, 'estimate': estimate, 'baseline': baseline, 'contributions': parts, 'currency': 'USD'}
 
     return app

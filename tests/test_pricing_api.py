@@ -40,9 +40,12 @@ def test_bundle_matches_offline_history_and_serves_estimate(tmp_path):
     np.testing.assert_array_equal(bundle.matrix(payload), features[-1:])
     assert bundle.matrix(payload)[0, len(BASE) + 2] == pytest.approx(2/3)
     with TestClient(create_app(artifact)) as client:
-        assert client.get('/health').status_code == 200
+        health = client.get('/health')
+        assert health.status_code == 200
         result = client.post('/predict', json=payload)
         assert result.json()['estimate'] == 12000.50
+        assert result.json()['model_id'] == health.json()['model_id']
+        assert client.post('/explain', json=payload).json()['model_id'] == health.json()['model_id']
         assert result.json()['history_before'] == '2025-02-01'
         assert client.post('/predict', json={**payload, 'sellingprice': 12000}).status_code == 422
         assert client.post('/predict', json={**payload, 'saledate': '2025-02-03'}).status_code == 422
